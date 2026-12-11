@@ -13,7 +13,7 @@
 import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef } from 'react';
 import { Stage, Layer, Rect, Circle, Text, Line, Image as KonvaImage, Arc, RegularPolygon } from 'react-konva';
 import Konva from 'konva';
-import { CANVAS_WIDTH, CANVAS_HEIGHT, PosterConfig, TemplateId, getCanvasDimensions } from '../../types';
+import { PosterConfig, getCanvasDimensions } from '../../types';
 import { renderDynamicAI } from './templates/DynamicAI';
 
 interface PosterCanvasProps {

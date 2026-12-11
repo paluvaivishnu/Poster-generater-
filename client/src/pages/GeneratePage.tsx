@@ -9,23 +9,27 @@ import { fetchWithAuth } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
 import toast from 'react-hot-toast';
 import {
-  TEMPLATES,
-  TemplateId,
   DESIGN_STYLES,
   DesignStyle,
   ASPECT_RATIOS,
   AspectRatioId,
-  getTemplateForTheme,
 } from '../types/index';
 import {
   Wand2,
   Sparkles,
   AlertTriangle,
-  Layout,
   Check,
   ChevronRight,
   CheckCircle2,
 } from 'lucide-react';
+
+const LOADING_MESSAGES = [
+  'Crafting your campaign copy...',
+  'Building visual scene prompt...',
+  'Generating AI background art...',
+  'Applying your brand kit...',
+  'Composing your poster...',
+];
 
 export default function GeneratePage() {
   const { user } = useAuth();
@@ -38,14 +42,6 @@ export default function GeneratePage() {
   const [generating, setGenerating] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
   const [brandKit, setBrandKit] = useState<any>(null);
-
-  const loadingMessages = [
-    'Crafting your campaign copy...',
-    'Building visual scene prompt...',
-    'Generating AI background art...',
-    'Applying your brand kit...',
-    'Composing your poster...',
-  ];
 
   useEffect(() => {
     const checkBrandKit = async () => {
@@ -71,7 +67,7 @@ export default function GeneratePage() {
     if (generating) {
       interval = setInterval(() => {
         setLoadingStep((prev) =>
-          prev < loadingMessages.length - 1 ? prev + 1 : prev
+          prev < LOADING_MESSAGES.length - 1 ? prev + 1 : prev
         );
       }, 1500);
     } else {
@@ -96,7 +92,6 @@ export default function GeneratePage() {
       
       const result = await contentResponse.json();
       const generatedContent = result.content || result;
-      const layoutVariant = generatedContent.layoutVariant || 'center';
 
       // 2. Generate Background — Gemini engineers the full image prompt
       const bgResponse = await fetchWithAuth('/api/generate-background', {
@@ -345,7 +340,7 @@ export default function GeneratePage() {
               {generating ? (
                 <>
                   <div className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
-                  <span>{loadingMessages[loadingStep]}</span>
+                  <span>{LOADING_MESSAGES[loadingStep]}</span>
                 </>
               ) : (
                 <>
@@ -376,7 +371,7 @@ export default function GeneratePage() {
             <Wand2 className="absolute inset-0 m-auto text-brand-400 animate-pulse" size={32} />
           </div>
           <h2 className="text-2xl font-display font-medium text-surface-100 mb-2">
-            {loadingMessages[loadingStep]}
+            {LOADING_MESSAGES[loadingStep]}
           </h2>
           <p className="text-surface-500 text-sm mb-6">
             {currentStyle?.name} · {currentRatio?.label} · {currentRatio?.width}×{currentRatio?.height}px
@@ -385,7 +380,7 @@ export default function GeneratePage() {
             <div
               className="h-full rounded-full transition-all duration-1000"
               style={{
-                width: `${((loadingStep + 1) / loadingMessages.length) * 100}%`,
+                width: `${((loadingStep + 1) / LOADING_MESSAGES.length) * 100}%`,
                 background: currentStyle?.gradient ?? 'var(--color-brand-500)',
               }}
             />

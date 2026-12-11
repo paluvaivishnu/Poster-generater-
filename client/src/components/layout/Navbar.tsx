@@ -13,7 +13,6 @@ import {
   Menu,
   X,
   Sparkles,
-  ChevronDown,
   Sun,
   Moon,
 } from 'lucide-react';

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchWithAuth } from '../lib/api';
-import { Plus, Edit2, Trash2, Clock, CheckCircle, AlertTriangle, Image as ImageIcon, X, Sparkles } from 'lucide-react';
+import { Plus, Edit2, Trash2, Clock, CheckCircle, AlertTriangle, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
 interface Poster {
@@ -175,7 +175,7 @@ export default function DashboardPage() {
                   <AlertTriangle className="w-5 h-5" />
                   <span className="font-semibold text-lg">Incomplete</span>
                 </div>
-                <Link to="/settings" className="text-sm text-brand-400 hover:underline">Complete setup &rarr;</Link>
+                <Link to="/brand-kit" className="text-sm text-brand-400 hover:underline">Complete setup &rarr;</Link>
               </div>
             )}
           </div>

@@ -13,7 +13,6 @@ import toast from 'react-hot-toast';
 import {
   Download,
   FileText,
-  RefreshCw,
   RotateCcw,
   Save,
   Type,
@@ -38,11 +37,8 @@ import {
   BrandKit,
   GeneratedContent,
   PosterConfig,
-  Poster,
   TEMPLATES,
   TemplateId,
-  CANVAS_WIDTH,
-  CANVAS_HEIGHT,
   getCanvasDimensions,
   getTemplateForTheme,
   DESIGN_STYLES,
@@ -96,8 +92,8 @@ export default function PosterEditorPage() {
   const canRedo = history.future.length > 0;
 
   const [originalConfig, setOriginalConfig] = useState<PosterConfig | null>(null);
-  const [brandKit, setBrandKit] = useState<BrandKit | null>(null);
   const [loading, setLoading] = useState(true);
+  const initialLocationStateRef = useRef(location.state);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -140,6 +136,11 @@ export default function PosterEditorPage() {
     return () => window.removeEventListener('resize', updateScale);
   }, [config?.aspectRatio]);
 
+  /** Set initial config without polluting undo history */
+  const initHistory = useCallback((initial: PosterConfig) => {
+    setHistory({ past: [], present: initial, future: [] });
+  }, []);
+
   // Load brand kit and poster data
   useEffect(() => {
     async function loadData() {
@@ -156,7 +157,8 @@ export default function PosterEditorPage() {
           navigate('/brand-kit');
           return;
         }
-        setBrandKit(bk);
+
+        const initialState = initialLocationStateRef.current;
 
         // Check if loading existing poster or new from generation
         if (posterId && posterId !== 'new') {
@@ -170,7 +172,7 @@ export default function PosterEditorPage() {
             return;
           }
 
-          setPrompt(poster.prompt);
+          setPrompt(poster.prompt || '');
           const posterConfig = {
             ...poster.poster_config,
             brandKit: bk, // Always use current brand kit
@@ -178,9 +180,9 @@ export default function PosterEditorPage() {
           initHistory(posterConfig);
           setOriginalConfig(posterConfig);
           setCurrentPosterId(poster.id);
-        } else if (location.state?.generatedContent) {
+        } else if (initialState?.generatedContent) {
           // New poster from generation flow
-          const { generatedContent, templateId, prompt: genPrompt, bgImageUrl, designStyle, aspectRatio } = location.state as {
+          const { generatedContent, templateId, prompt: genPrompt, bgImageUrl, designStyle, aspectRatio } = initialState as {
             generatedContent: GeneratedContent;
             templateId: TemplateId;
             prompt: string;
@@ -217,22 +219,7 @@ export default function PosterEditorPage() {
     }
 
     loadData();
-  }, [user, posterId]);
-
-  // ── History helpers ──────────────────────────────────────────
-  /** Replace present config — push old value to past, clear future */
-  const pushHistory = useCallback((next: PosterConfig) => {
-    setHistory(prev => ({
-      past: [...prev.past.slice(-MAX_HISTORY + 1), ...(prev.present ? [prev.present] : [])],
-      present: next,
-      future: [],
-    }));
-  }, []);
-
-  /** Set initial config without polluting undo history */
-  const initHistory = useCallback((initial: PosterConfig) => {
-    setHistory({ past: [], present: initial, future: [] });
-  }, []);
+  }, [user, posterId, navigate, initHistory]);
 
   // Update config field
   const updateConfig = useCallback((updates: Partial<PosterConfig>) => {
@@ -338,11 +325,18 @@ export default function PosterEditorPage() {
         if (stage) {
           const origScaleX = stage.scaleX();
           const origScaleY = stage.scaleY();
+          const origWidth = stage.width();
+          const origHeight = stage.height();
+          const { width: thumbW, height: thumbH } = getCanvasDimensions(config.aspectRatio ?? '4:5');
           stage.scaleX(1);
           stage.scaleY(1);
+          stage.width(thumbW);
+          stage.height(thumbH);
           thumbnail = stage.toDataURL({ pixelRatio: 0.25, mimeType: 'image/jpeg', quality: 0.7 });
           stage.scaleX(origScaleX);
           stage.scaleY(origScaleY);
+          stage.width(origWidth);
+          stage.height(origHeight);
         }
       } catch { /* thumbnail is optional */ }
 
@@ -416,7 +410,7 @@ export default function PosterEditorPage() {
       stage.width(origWidth);
       stage.height(origHeight);
       toast.success('PNG downloaded!');
-    } catch (err) {
+    } catch {
       toast.error('Export failed');
     } finally {
       setExporting(null);
@@ -444,7 +438,7 @@ export default function PosterEditorPage() {
       stage.width(origWidth);
       stage.height(origHeight);
       toast.success('PDF downloaded!');
-    } catch (err) {
+    } catch {
       toast.error('Export failed');
     } finally {
       setExporting(null);
@@ -503,7 +497,7 @@ export default function PosterEditorPage() {
       const data = await res.json();
       updateConfig({ bgImageUrl: data.imageUrl });
       toast.success('New background generated! 🎨');
-    } catch (err) {
+    } catch {
       toast.error('Failed to generate background. Please try again.');
     } finally {
       setRegeneratingBg(false);
@@ -555,7 +549,7 @@ export default function PosterEditorPage() {
         const tmplName = TEMPLATES.find((t) => t.id === autoTemplate)?.name || autoTemplate;
         toast(`Layout switched to "${tmplName}" for new theme`, { icon: '🎨' });
       }
-    } catch (err) {
+    } catch {
       toast.error('Failed to regenerate. Try again.');
     } finally {
       setRegenerating(false);
@@ -633,7 +627,7 @@ export default function PosterEditorPage() {
       }
 
       setRefinePrompt('');
-    } catch (error) {
+    } catch {
       toast.error('Refinement failed. Try again.');
     } finally {
       setRefining(false);
@@ -804,7 +798,9 @@ export default function PosterEditorPage() {
                 </div>
 
                 {/* Quick Logo Position Controls */}
-                {config.brandKit.logo_url && (
+                {config.brandKit.logo_url && (() => {
+                  const { width: canvasW, height: canvasH } = getCanvasDimensions(config.aspectRatio ?? '4:5');
+                  return (
                   <div className="mt-4 p-3 rounded-xl bg-surface-900 border border-surface-800 text-xs">
                     <p className="text-surface-400 font-medium mb-3">🖼️ Logo Position</p>
                     <div className="space-y-2">
@@ -813,9 +809,9 @@ export default function PosterEditorPage() {
                         <input
                           type="range"
                           min={0}
-                          max={CANVAS_WIDTH - 200}
+                          max={Math.max(200, canvasW - 200)}
                           step={10}
-                          value={config.logoX ?? (config.templateId === 'minimal-corporate' ? CANVAS_WIDTH - 210 : 70)}
+                          value={config.logoX ?? (config.templateId === 'minimal-corporate' ? canvasW - 210 : 70)}
                           onChange={(e) => updateConfig({ logoX: Number(e.target.value) })}
                           className="w-full accent-brand-500"
                         />
@@ -825,7 +821,7 @@ export default function PosterEditorPage() {
                         <input
                           type="range"
                           min={40}
-                          max={CANVAS_HEIGHT * 0.35}
+                          max={Math.round(canvasH * 0.35)}
                           step={10}
                           value={config.logoY ?? 80}
                           onChange={(e) => updateConfig({ logoY: Number(e.target.value) })}
@@ -840,7 +836,8 @@ export default function PosterEditorPage() {
                       </button>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
               </div>
             </div>
 

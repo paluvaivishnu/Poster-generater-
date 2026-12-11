@@ -252,7 +252,7 @@ export const TEMPLATES: TemplateInfo[] = [
   }
 ];
 
-export function getTemplateForTheme(theme: string): TemplateId {
+export function getTemplateForTheme(_theme: string): TemplateId {
   return 'dynamic-ai';
 }
 

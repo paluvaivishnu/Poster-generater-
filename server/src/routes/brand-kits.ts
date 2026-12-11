@@ -6,17 +6,17 @@ const router = express.Router();
 
 router.get('/', authenticate, async (req: AuthRequest, res) => {
   try {
-    const brandKit = await BrandKit.findOne({ userId: req.user.id });
+    const brandKit = await BrandKit.findOne({ userId: req.user!.id });
     res.json(brandKit);
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch brand kits' });
   }
 });
 
 router.post('/', authenticate, async (req: AuthRequest, res) => {
-  const { 
-    company_name, logo_url, primary_color, secondary_color, 
-    tagline, email, website, phone, social_handle 
+  const {
+    company_name, logo_url, primary_color, secondary_color,
+    tagline, email, website, phone, social_handle,
   } = req.body;
 
   if (!company_name) {
@@ -26,15 +26,15 @@ router.post('/', authenticate, async (req: AuthRequest, res) => {
   try {
     // Upsert (update if exists, create if not)
     const updatedBrandKit = await BrandKit.findOneAndUpdate(
-      { userId: req.user.id },
+      { userId: req.user!.id },
       {
         company_name, logo_url, primary_color, secondary_color,
-        tagline, email, website, phone, social_handle
+        tagline, email, website, phone, social_handle,
       },
       { new: true, upsert: true }
     );
     res.status(200).json(updatedBrandKit);
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to save brand kit' });
   }
 });

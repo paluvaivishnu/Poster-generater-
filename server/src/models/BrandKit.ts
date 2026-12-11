@@ -17,7 +17,7 @@ export interface IBrandKit extends Document {
 
 const BrandKitSchema: Schema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     company_name: { type: String, required: true },
     logo_url: { type: String },
     primary_color: { type: String, default: '#7c3aed' },
@@ -28,7 +28,19 @@ const BrandKitSchema: Schema = new Schema(
     phone: { type: String },
     social_handle: { type: String },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    toJSON: {
+      virtuals: true,
+      transform: (_doc, ret: Record<string, any>) => {
+        ret.id = ret._id?.toString();
+        ret.user_id = ret.userId?.toString();
+        delete ret._id;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
 );
 
 export default mongoose.model<IBrandKit>('BrandKit', BrandKitSchema);

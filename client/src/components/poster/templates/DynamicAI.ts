@@ -4,7 +4,7 @@
 // A fully fluid template that positions text dynamically based on the
 // design style, giving each style a unique, distinctive layout and typography.
 
-import { CANVAS_WIDTH, CANVAS_HEIGHT, PosterConfig, getCanvasDimensions, DESIGN_STYLES, DesignStyle } from '../../../types';
+import { PosterConfig, getCanvasDimensions, DESIGN_STYLES, DesignStyle } from '../../../types';
 
 function extractDiscount(text: string): { discount: string | null; rest: string } {
   const match = text.match(/(\d+%)/);

@@ -26,9 +26,7 @@ function extractDiscount(text: string): { discount: string | null; rest: string 
 }
 
 export function renderElegantFestive(config: PosterConfig) {
-  const { brandKit, headline, subtext, cta, fontSize, showContacts, theme } = config;
-  const primary = brandKit.primary_color || '#7c3aed';
-  const secondary = brandKit.secondary_color || '#6366f1';
+  const { brandKit, headline, subtext, cta, fontSize, showContacts } = config;
 
   const nodes: any[] = [];
   const goldColor = '#d4a847';

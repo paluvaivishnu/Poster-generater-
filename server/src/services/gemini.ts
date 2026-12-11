@@ -1,12 +1,10 @@
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { GoogleGenAI } from '@google/genai';
 import { z } from 'zod';
-import dotenv from 'dotenv';
+import { ENV } from '../config/env';
 import { refineFallbackContent } from './fallback';
 
-dotenv.config();
-
 const apiKey = process.env.GEMINI_API_KEY;
-const genAI = apiKey ? new GoogleGenerativeAI(apiKey) : null;
+const ai = apiKey ? new GoogleGenAI({ apiKey }) : null;
 
 const schema = z.object({
   headline: z.string(),
@@ -18,13 +16,9 @@ const schema = z.object({
 });
 
 export const generateContent = async (prompt: string, brandKit?: any) => {
-  if (!genAI) {
+  if (!ai) {
     throw new Error('Gemini API key is not configured');
   }
-
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.0-flash",
-  });
 
   const systemPrompt = `You are an expert marketing copywriter creating poster content. Generate PUNCHY, HIGH-IMPACT marketing copy.
 
@@ -56,9 +50,12 @@ No markdown, no backticks, no explanation.`;
 
   const fullPrompt = `${systemPrompt}\n\nUser prompt: ${prompt}\nBrand Kit: ${JSON.stringify(brandKit || {})}`;
 
-  const result = await model.generateContent(fullPrompt);
-  const response = await result.response;
-  let text = response.text();
+  const response = await ai.models.generateContent({
+    model: ENV.GEMINI_MODEL,
+    contents: fullPrompt,
+  });
+
+  let text = response.text ?? '';
 
   // Try to clean up the response if it has markdown formatting
   text = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
@@ -84,15 +81,11 @@ export const refineContent = async (
   currentBgPrompt: string,
   brandKit?: any
 ) => {
-  if (!genAI) {
+  if (!ai) {
     return refineFallbackContent(instruction, currentConfig, currentBgPrompt);
   }
 
   try {
-    const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash",
-    });
-
     const systemPrompt = `You are an expert AI editor managing a poster generation system. The user has an existing poster and is giving a conversational instruction to refine it.
 Your job is to determine what needs to change to fulfill the user's instruction: the poster's text, the background image, or both.
 
@@ -115,8 +108,12 @@ Return ONLY a strict JSON object matching this structure:
 }
 No markdown, no backticks, no explanation.`;
 
-    const result = await model.generateContent(systemPrompt);
-    let text = result.response.text();
+    const response = await ai.models.generateContent({
+      model: ENV.GEMINI_MODEL,
+      contents: systemPrompt,
+    });
+
+    let text = response.text ?? '';
     text = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
 
     const parsed = JSON.parse(text);
@@ -174,11 +171,9 @@ export const generateBackgroundPrompt = async (input: BgPromptInput): Promise<st
   const styleDesc = STYLE_AESTHETIC[input.designStyle] ?? STYLE_AESTHETIC.modern;
   const textZoneDesc = TEXT_ZONE_INSTRUCTION[input.designStyle] ?? TEXT_ZONE_INSTRUCTION.modern;
 
-  if (!genAI) {
+  if (!ai) {
     return `${input.userPrompt}, ${input.theme} festival, ${styleDesc}, ${textZoneDesc}, ultra high quality, 4K resolution, cinematic lighting, photorealistic, no text, no logos, no watermarks`;
   }
-
-  const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
 
   const brandColorHint = input.brandColors?.length
     ? `The brand's primary colors are ${input.brandColors.join(', ')} — subtly weave these tones into the scene's lighting or background.`
@@ -200,7 +195,7 @@ ${brandColorHint}
 ${industryHint}
 
 YOUR TASK:
-Write a single image generation prompt (120–160 words) for the Flux/Stable Diffusion model that:
+Write a single image generation prompt (120–160 words) for the Flux image generation model (Pollinations.ai) that:
 
 1. CULTURAL ACCURACY — Describe the specific visual elements of "${input.theme}":
    - The correct deity, goddess, or central figure if applicable (e.g. Lord Lakshmi Devi, Durga, Ganesha)
@@ -217,8 +212,12 @@ Write a single image generation prompt (120–160 words) for the Flux/Stable Dif
 Return ONLY the final image generation prompt. No label, no explanation, no markdown.`;
 
   try {
-    const result = await model.generateContent(engineerPrompt);
-    const prompt = result.response.text().trim().replace(/```[\s\S]*?```/g, '').trim();
+    const response = await ai.models.generateContent({
+      model: ENV.GEMINI_MODEL,
+      contents: engineerPrompt,
+    });
+
+    const prompt = (response.text ?? '').trim().replace(/```[\s\S]*?```/g, '').trim();
     console.log(`[Prompt Engineer] ${prompt.split(' ').length} words | theme="${input.theme}" style="${input.designStyle}"`);
     return prompt;
   } catch (err: any) {
@@ -226,5 +225,3 @@ Return ONLY the final image generation prompt. No label, no explanation, no mark
     return `${input.userPrompt}, ${input.theme} festival celebration, ${styleDesc}, ${textZoneDesc}, ultra high quality, 4K resolution, cinematic lighting, photorealistic, no text, no logos, no watermarks`;
   }
 };
-
-

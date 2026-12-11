@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchWithAuth } from '../lib/api';
@@ -8,9 +8,11 @@ import { toast } from 'react-hot-toast';
 
 interface PosterHistory {
   id: string;
+  prompt: string;
   template_id: string;
   prompt_excerpt: string;
-  generated_content: { headline: string; [key: string]: any };
+  generated_content: { headline: string; theme?: string; [key: string]: any };
+  poster_config?: Record<string, any>;
   theme: string;
   image_url: string | null;
   created_at: string;
@@ -33,11 +35,15 @@ export default function HistoryPage() {
         
         const data = await res.json();
         
-        const processed = (data || []).map((p: any) => ({
-          ...p,
-          prompt_excerpt: p.ai_prompt?.substring(0, 50) || 'AI generated via BrandForge',
-          theme: p.theme || 'Default Brand'
-        }));
+        const processed = (data || []).map((p: any) => {
+          const promptText = p.prompt || p.ai_prompt || '';
+          return {
+            ...p,
+            prompt_excerpt: promptText ? promptText.substring(0, 50) : 'AI generated via BrandForge',
+            theme: p.generated_content?.theme || p.poster_config?.theme || p.theme || 'Default Brand',
+            image_url: p.image_url || p.poster_config?.thumbnail || null,
+          };
+        });
         
         setPosters(processed);
         setFiltered(processed);
@@ -71,7 +77,7 @@ export default function HistoryPage() {
       if (!res.ok) throw new Error('Failed to delete');
       setPosters(prev => prev.filter(p => p.id !== id));
       toast.success('Deleted');
-    } catch (err) {
+    } catch {
       toast.error('Failed to delete');
     }
   };
@@ -80,19 +86,27 @@ export default function HistoryPage() {
     if (!user) return;
     const loadingToast = toast.loading('Duplicating...');
     try {
-      const { id, created_at, ...rest } = poster as any; // Ignore strict typing to strip id
+      const payload = {
+        prompt: poster.prompt || '',
+        template_id: poster.template_id,
+        generated_content: poster.generated_content,
+        poster_config: poster.poster_config,
+        image_url: poster.image_url,
+      };
       const res = await fetchWithAuth('/api/posters', {
         method: 'POST',
-        body: JSON.stringify(rest)
+        body: JSON.stringify(payload)
       });
       
       if (!res.ok) throw new Error('Failed to duplicate');
       const data = await res.json();
       
+      const promptText = data.prompt || data.ai_prompt || '';
       const newPoster = {
         ...data,
-        prompt_excerpt: data.ai_prompt?.substring(0, 50) || 'AI generated via BrandForge',
-        theme: data.theme || 'Default Brand'
+        prompt_excerpt: promptText ? promptText.substring(0, 50) : 'AI generated via BrandForge',
+        theme: data.generated_content?.theme || data.poster_config?.theme || data.theme || 'Default Brand',
+        image_url: data.image_url || data.poster_config?.thumbnail || null,
       };
       
       setPosters([newPoster, ...posters]);

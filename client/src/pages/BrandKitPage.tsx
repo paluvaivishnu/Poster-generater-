@@ -2,14 +2,13 @@
 // BrandForge AI — Brand Kit Page
 // ============================================
 // Users define their brand identity: company name, logo, colors,
-// tagline, and contact details. Data is stored in Supabase.
+// tagline, and contact details. Data is stored in MongoDB.
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { fetchWithAuth } from '../lib/api';
 import Navbar from '../components/layout/Navbar';
 import toast from 'react-hot-toast';
-import { BrandKit } from '../types/index';
 import { UploadCloud, CheckCircle, AlertCircle, Image as ImageIcon, Save, Loader2 } from 'lucide-react';
 
 interface FormState {
@@ -69,7 +68,7 @@ export default function BrandKitPage() {
           });
           setHasExistingKit(true);
         }
-      } catch (error: any) {
+      } catch {
         toast.error('Failed to load brand kit');
       } finally {
         setLoading(false);
@@ -98,9 +97,6 @@ export default function BrandKitPage() {
     }
 
     setUploadingLogo(true);
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
-    const filePath = `${user.id}/${fileName}`;
 
     try {
       const formData = new FormData();

@@ -2,6 +2,8 @@
 
 > AI-Powered Brand Poster Generator — Create stunning, branded social-media posters with AI-generated marketing copy & background visuals while preserving your exact brand identity.
 
+🚀 **Live Deployment:** [https://poster-generater-zeta.vercel.app](https://poster-generater-zeta.vercel.app)
+
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
@@ -124,6 +126,17 @@ npm run dev
 
 - **Frontend**: `http://localhost:5173`
 - **Backend API**: `http://localhost:3001`
+
+---
+
+## ☁️ Deploying on Vercel
+
+This repository includes [`vercel.json`](./vercel.json) and [`api/index.ts`](./api/index.ts) to deploy the Vite frontend (`client/dist`) and Express API (`server/src/index.ts`) together on Vercel.
+
+Configure the following Environment Variables in your Vercel Project Settings:
+- `MONGODB_URI` — MongoDB Atlas connection string
+- `JWT_SECRET` — Secret key for signing JWT auth tokens
+- `GEMINI_API_KEY` — *(Optional)* Google Gemini API key (smart local fallback is used if omitted)
 
 ---
 
